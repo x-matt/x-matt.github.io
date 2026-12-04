@@ -4,6 +4,7 @@ import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/re
 import { googleFontHref, googleFontSubsetHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { unescapeHTML } from "../util/escape"
+import { realDate } from "../util/dates"
 
 export default (() => {
   const Head: QuartzComponent = ({
@@ -37,16 +38,17 @@ export default (() => {
     const isArticle =
       !isNotFound &&
       fileData.relativePath !== undefined &&
-      !fileData.slug!.endsWith("index") &&
+      fileData.slug !== "index" &&
+      !fileData.slug!.endsWith("/index") &&
       !fileData.slug!.startsWith("tags/")
-    const isoDate = (d: unknown) =>
-      d instanceof Date && !isNaN(d.getTime()) ? d.toISOString() : undefined
-    // Without a frontmatter date, the published date is only the build time.
-    const published =
-      isArticle && fileData.frontmatter?.published ? isoDate(fileData.dates?.published) : undefined
-    const modified = isArticle ? isoDate(fileData.dates?.modified) : undefined
+    // Real dates only: a date no source gave is the build time (see util/dates), and an
+    // invalid `published:` gives none.
+    const published = isArticle ? realDate(fileData, "published")?.toISOString() : undefined
+    const modified = isArticle ? realDate(fileData, "modified")?.toISOString() : undefined
 
     const usesCustomOgImage = ctx.cfg.plugins.emitters.some((e) => e.name === "CustomOgImages")
+    // the Fonts plugin (configuration.fonts, on by default) loads the fonts itself
+    const fontsPluginOn = ctx.cfg.plugins.emitters.some((e) => e.name === "Fonts")
     const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
 
     const coreStylesheet = css[0]?.content
@@ -62,7 +64,7 @@ export default (() => {
         {coreScript && coreScript.contentType === "external" && (
           <link rel="preload" href={coreScript.src} as="script" />
         )}
-        {cfg.theme.cdnCaching && cfg.theme.fontOrigin === "googleFonts" && (
+        {cfg.theme.cdnCaching && cfg.theme.fontOrigin === "googleFonts" && !fontsPluginOn && (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
             {/* Font files are fetched with CORS, so only a CORS connection is reused. */}

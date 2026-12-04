@@ -109,6 +109,16 @@ export interface GlobalConfiguration {
    * - "referenced": Only copy assets referenced by published pages
    */
   publishAssets?: "all" | "referenced"
+  /** How file paths become URLs. */
+  slugs?: SlugsConfig
+}
+
+export interface SlugsConfig {
+  /**
+   * Strip accents and other diacritics from generated slugs (`české/čeština.md` →
+   * `ceske/cestina`), aliases and permalinks; links are resolved the same way. Off by default.
+   */
+  stripDiacritics?: boolean
 }
 
 /** Shared by every built-in: `enabled: false` turns it off (e.g. to replace it with a plugin). */
@@ -166,7 +176,10 @@ export interface FontsConfig extends BuiltinToggle {
   h6?: FontSpecification
   /** Use fonts registered by a theme plugin (e.g. @quartz-themes/core). Default `true`. */
   useThemeFonts?: boolean
-  /** Where fonts load from. Default `"googleFonts"`. */
+  /**
+   * Where fonts load from. Unset, it follows `theme`: `fontOrigin: "local"` → `"local"`,
+   * `cdnCaching: false` → `"selfHosted"`, else `"googleFonts"`.
+   */
   fontOrigin?: "googleFonts" | "local" | "selfHosted"
 }
 
